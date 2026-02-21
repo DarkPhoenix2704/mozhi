@@ -1,6 +1,7 @@
 import { ScrollView, TextInput, StyleSheet, View, Pressable, Alert, ActivityIndicator, Linking, useColorScheme } from 'react-native';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Constants from 'expo-constants';
 import { ContextMenu, Button as SwiftButton, Host } from '@expo/ui/swift-ui';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +11,7 @@ import { useSettings, type TranslateMode, type TTSGender } from '@/hooks/useSett
 import { createSarvamClient } from '@/services/sarvam/client';
 import { translate } from '@/services/sarvam/translate';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
 const TRANSLATE_MODES: { key: TranslateMode; label: string }[] = [
   { key: 'formal', label: 'Formal' },
@@ -48,8 +49,9 @@ export default function SettingsScreen() {
         target_language_code: 'hi-IN',
       });
       Alert.alert('Success', 'Your API key is valid.');
-    } catch (e: any) {
-      Alert.alert('Invalid Key', e.message ?? 'Could not validate the API key.');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Could not validate the API key.';
+      Alert.alert('Invalid Key', message);
     } finally {
       setIsTesting(false);
     }

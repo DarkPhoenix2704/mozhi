@@ -81,7 +81,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
       if (bytes.length <= WAV_HEADER_SIZE) return null;
       return bytes;
     } catch (err) {
-      console.error('Failed to read WAV from file:', err);
+      __DEV__ && console.error('Failed to read WAV from file:', err);
       return null;
     }
   }, []);
@@ -111,7 +111,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
         }
       }
     } catch (err) {
-      console.error('Failed to harvest segment:', err);
+      __DEV__ && console.error('Failed to harvest segment:', err);
     } finally {
       isProcessingRef.current = false;
       if (isListeningRef.current) {
@@ -126,7 +126,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
 
     try {
       if (recordingRef.current) {
-        try { await recordingRef.current.stopAndUnloadAsync(); } catch {}
+        try { await recordingRef.current.stopAndUnloadAsync(); } catch { /* already unloaded */ }
         recordingRef.current = null;
       }
 
@@ -146,7 +146,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
         }
       }, SEGMENT_MS);
     } catch (err) {
-      console.error('Failed to start segment:', err);
+      __DEV__ && console.error('Failed to start segment:', err);
       if (isListeningRef.current) {
         timerRef.current = setTimeout(startNewSegment, 300);
       }
@@ -172,7 +172,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
           const normalized = (db + 60) / 60;
           setMeterLevel(normalized);
         }
-      } catch {}
+      } catch { /* recording may have stopped */ }
     }, 100);
   }, [startNewSegment]);
 
@@ -204,7 +204,7 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
             onAudioDataRef.current?.(wav);
           }
         }
-      } catch {}
+      } catch { /* final segment may already be unloaded */ }
     }
 
     await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
@@ -221,5 +221,3 @@ export function useStreamingRecorder({ onAudioData }: UseStreamingRecorderOption
   return { isListening, toggleListening, stopListening, startListening, meterLevel };
 }
 
-// Re-export for backward compatibility
-export { useStreamingRecorder as useAutoRecorder };

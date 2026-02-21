@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
 import { useRef, useEffect, useCallback } from 'react';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -27,7 +27,7 @@ export function ConversationList({ messages, viewer, onPlayAudio, isFlipped }: C
     }
   }, [messages.length]);
 
-  const handleScroll = useCallback((e: any) => {
+  const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offset = e.nativeEvent.contentOffset.y;
     shadowOpacity.value = withTiming(offset > 10 ? 1 : 0, { duration: 200 });
   }, [shadowOpacity]);

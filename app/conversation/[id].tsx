@@ -92,8 +92,9 @@ export default function ConversationDetailScreen() {
       await saveConversation({ ...conversation, title: summary.slice(0, 80) });
       setConversation((prev) => prev ? { ...prev, title: summary.slice(0, 80) } : prev);
       Alert.alert('Summary', summary);
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? 'Failed to summarize');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Failed to summarize';
+      Alert.alert('Error', message);
     } finally {
       setIsSummarizing(false);
     }

@@ -96,7 +96,7 @@ export class SarvamSTTStream {
 
     if (type === 'error') {
       const errMsg = (payload?.message as string) ?? (payload?.error as string) ?? 'Unknown STT error';
-      console.error('STT stream server error:', errMsg);
+      if (__DEV__) console.error('STT stream server error:', errMsg);
       this.callbacks.onError?.(new Error(errMsg));
       return;
     }

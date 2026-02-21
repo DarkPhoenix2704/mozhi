@@ -170,7 +170,7 @@ export function useConversation({
             ttsAudioBase64 = ttsResult.audios?.[0];
           } catch (ttsErr) {
             // TTS failure is non-fatal — still show the translation
-            console.warn('TTS failed:', ttsErr);
+            if (__DEV__) console.warn('TTS failed:', ttsErr);
           }
         }
 
@@ -241,7 +241,7 @@ export function useConversation({
             // The server will send a final transcript automatically
           },
           onError: (err) => {
-            console.error(`STT stream error (${speaker}):`, err);
+            if (__DEV__) console.error(`STT stream error (${speaker}):`, err);
             const setError = speaker === 'A' ? setErrorA : setErrorB;
             setError(err.message);
             Alert.alert('Speech Recognition Error', err.message);
