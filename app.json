@@ -17,7 +17,8 @@
       "bundleIdentifier": "com.fosslabs.mozhi",
       "buildNumber": "1",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Mozhi needs microphone access for voice translation."
+        "NSMicrophoneUsageDescription": "Mozhi needs microphone access for voice translation.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -63,6 +64,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "a26fa5c0-a8e3-4962-ad09-d4f277cfdf00"
+      }
     }
   }
 }
