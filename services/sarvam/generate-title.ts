@@ -2,11 +2,11 @@ import type { SarvamClient } from './client';
 import type { ConversationMessage } from './types';
 
 interface ChatCompletionResponse {
-  choices: Array<{
+  choices: {
     message: {
       content: string;
     };
-  }>;
+  }[];
 }
 
 /**

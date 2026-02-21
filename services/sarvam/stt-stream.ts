@@ -33,6 +33,8 @@ export class SarvamSTTStream {
   private callbacks: STTStreamCallbacks;
   private isOpen = false;
   private pendingMessages: string[] = [];
+  private closePending = false;
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: STTStreamOptions, callbacks: STTStreamCallbacks) {
     this.callbacks = callbacks;
@@ -116,6 +118,15 @@ export class SarvamSTTStream {
         // "data" type transcripts are final results
         this.callbacks.onTranscript(transcript, true, langCode);
       }
+      // If we're waiting for the final transcript before closing, do it now
+      if (this.closePending) {
+        this.closePending = false;
+        if (this.closeTimer) {
+          clearTimeout(this.closeTimer);
+          this.closeTimer = null;
+        }
+        this.close();
+      }
       return;
     }
 
@@ -154,11 +165,26 @@ export class SarvamSTTStream {
     }
   }
 
+  /** Flush and close after receiving the final transcript, with a safety timeout. */
+  flushAndClose(timeoutMs = 5000) {
+    this.flush();
+    this.closePending = true;
+    // Safety net: close even if no final transcript arrives
+    this.closeTimer = setTimeout(() => {
+      this.closePending = false;
+      this.close();
+    }, timeoutMs);
+  }
+
   /** Close the WebSocket connection. */
   close() {
+    if (this.closeTimer) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
+    this.closePending = false;
     if (this.ws) {
       try {
-        this.flush();
         this.ws.close();
       } catch {
         // Already closed

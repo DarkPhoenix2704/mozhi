@@ -32,6 +32,7 @@ export default function SettingsScreen() {
   const inputColor = useThemeColor({}, 'text');
   const mutedColor = useThemeColor({ light: '#8E8E93', dark: '#636366' }, 'text');
   const [isTesting, setIsTesting] = useState(false);
+  const [showKey, setShowKey] = useState(false);
 
   const handleTestKey = async () => {
     if (!apiKey.trim()) {
@@ -78,10 +79,13 @@ export default function SettingsScreen() {
             onChangeText={setApiKey}
             placeholder="Enter your API key"
             placeholderTextColor={isDark ? '#555' : '#aaa'}
-            secureTextEntry
+            secureTextEntry={!showKey}
             autoCapitalize="none"
             autoCorrect={false}
           />
+          <Pressable onPress={() => setShowKey((v) => !v)} style={styles.eyeBtn} hitSlop={8}>
+            <IconSymbol name={showKey ? 'eye.slash.fill' : 'eye.fill'} size={18} color={mutedColor} />
+          </Pressable>
         </View>
         <ThemedText style={[styles.hint, { color: mutedColor }]}>
           Stored locally on your device.
@@ -232,14 +236,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
   },
   input: {
+    flex: 1,
     paddingHorizontal: 16,
     paddingVertical: 13,
     fontSize: 16,
+  },
+  eyeBtn: {
+    paddingHorizontal: 12,
   },
   hint: {
     fontSize: 13,

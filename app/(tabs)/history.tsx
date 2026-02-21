@@ -158,12 +158,17 @@ export default function HistoryScreen() {
   );
 
   const formatTime = (ts: number) => {
-    const d = new Date(ts);
-    const now = new Date();
-    if (d.toDateString() === now.toDateString()) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const now = Date.now();
+    const diffMs = now - ts;
+    const diffMin = Math.floor(diffMs / 60_000);
+    const diffHr = Math.floor(diffMs / 3_600_000);
+    const diffDays = Math.floor(diffMs / 86_400_000);
+
+    if (diffMin < 1) return 'Just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffHr < 24) return `${diffHr}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
   };
 
   const renderItem = ({ item }: { item: ConversationSummary }) => {
@@ -175,23 +180,28 @@ export default function HistoryScreen() {
       <Pressable onPress={() => router.push(`/conversation/${item.id}`)}>
         <View style={styles.rowCard}>
           <View style={styles.rowContent}>
-            {renamingId === item.id ? (
-              <TextInput
-                value={renameText}
-                onChangeText={setRenameText}
-                onBlur={() => commitRename(item.id)}
-                onSubmitEditing={() => commitRename(item.id)}
-                autoFocus
-                returnKeyType="done"
-                style={[styles.renameInput, { color: textColor, borderColor: tintColor }]}
-              />
-            ) : (
-              <Pressable onLongPress={() => startRename(item)} style={styles.titleRow}>
-                <ThemedText style={styles.titleText} numberOfLines={1}>
-                  {displayTitle}
-                </ThemedText>
+            <View style={styles.titleRow}>
+              {renamingId === item.id ? (
+                <TextInput
+                  value={renameText}
+                  onChangeText={setRenameText}
+                  onBlur={() => commitRename(item.id)}
+                  onSubmitEditing={() => commitRename(item.id)}
+                  autoFocus
+                  returnKeyType="done"
+                  style={[styles.renameInput, { color: textColor, borderColor: tintColor, flex: 1 }]}
+                />
+              ) : (
+                <Pressable onLongPress={() => startRename(item)} style={{ flex: 1 }}>
+                  <ThemedText style={styles.titleText} numberOfLines={1}>
+                    {displayTitle}
+                  </ThemedText>
+                </Pressable>
+              )}
+              <Pressable onPress={() => handleDelete(item.id)} style={styles.deleteBtn} hitSlop={8}>
+                <IconSymbol name="trash.fill" size={14} color={dangerColor} />
               </Pressable>
-            )}
+            </View>
             <View style={styles.rowMeta}>
               <ThemedText style={[styles.langPair, { color: mutedColor }]}>
                 {langA?.name ?? item.langA} — {langB?.name ?? item.langB}
@@ -200,15 +210,7 @@ export default function HistoryScreen() {
                 {formatTime(item.updatedAt)}
               </ThemedText>
             </View>
-            {item.lastMessage && (
-              <ThemedText style={[styles.preview, { color: mutedColor }]} numberOfLines={1}>
-                {item.lastMessage}
-              </ThemedText>
-            )}
           </View>
-          <Pressable onPress={() => handleDelete(item.id)} style={styles.deleteBtn} hitSlop={8}>
-            <IconSymbol name="trash.fill" size={16} color={dangerColor} />
-          </Pressable>
         </View>
       </Pressable>
     );
@@ -429,7 +431,8 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    gap: 8,
   },
   titleText: {
     fontSize: 15,
@@ -453,12 +456,8 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 11,
   },
-  preview: {
-    fontSize: 13,
-  },
   deleteBtn: {
-    padding: 8,
-    marginLeft: 8,
+    padding: 4,
   },
   emptyList: {
     flex: 1,

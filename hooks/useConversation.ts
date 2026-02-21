@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { Alert } from 'react-native';
 import { SarvamSTTStream } from '@/services/sarvam/stt-stream';
 import { createSarvamClient } from '@/services/sarvam/client';
 import { translate } from '@/services/sarvam/translate';
@@ -39,6 +40,8 @@ export function useConversation({
   const [isProcessingB, setIsProcessingB] = useState(false);
   const [partialTranscriptA, setPartialTranscriptA] = useState('');
   const [partialTranscriptB, setPartialTranscriptB] = useState('');
+  const [errorA, setErrorA] = useState<string | null>(null);
+  const [errorB, setErrorB] = useState<string | null>(null);
 
   const clientRef = useRef(createSarvamClient(apiKey));
   const personATargetRef = useRef(personATarget);
@@ -62,6 +65,14 @@ export function useConversation({
   if (clientRef.current.apiKey !== apiKey) {
     clientRef.current = createSarvamClient(apiKey);
   }
+
+  // Clean up streams on unmount
+  useEffect(() => {
+    return () => {
+      streamARef.current?.close();
+      streamBRef.current?.close();
+    };
+  }, []);
 
   // Auto-save conversation when messages change
   const createdAtRef = useRef(Date.now());
@@ -123,7 +134,9 @@ export function useConversation({
       detectedLang: string,
     ) => {
       const setProcessing = speaker === 'A' ? setIsProcessingA : setIsProcessingB;
+      const setError = speaker === 'A' ? setErrorA : setErrorB;
       setProcessing(true);
+      setError(null);
 
       try {
         const targetLang = speaker === 'A' ? personATargetRef.current : personBTargetRef.current;
@@ -148,12 +161,17 @@ export function useConversation({
         const targetLangInfo = getLanguageByCode(targetLang);
         if (targetLangInfo?.ttsSupported) {
           const ttsSpeaker = ttsGenderRef.current === 'Female' ? 'ritu' : 'shubh';
-          const ttsResult = await textToSpeech(client, {
-            text: translatedText,
-            target_language_code: targetLang,
-            speaker: ttsSpeaker,
-          });
-          ttsAudioBase64 = ttsResult.audios?.[0];
+          try {
+            const ttsResult = await textToSpeech(client, {
+              text: translatedText,
+              target_language_code: targetLang,
+              speaker: ttsSpeaker,
+            });
+            ttsAudioBase64 = ttsResult.audios?.[0];
+          } catch (ttsErr) {
+            // TTS failure is non-fatal — still show the translation
+            console.warn('TTS failed:', ttsErr);
+          }
         }
 
         const msg: ConversationMessage = {
@@ -169,6 +187,11 @@ export function useConversation({
 
         setMessages((prev) => [...prev, msg]);
         return msg;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Translation failed';
+        setError(message);
+        Alert.alert('Translation Error', message);
+        return undefined;
       } finally {
         setProcessing(false);
       }
@@ -219,6 +242,9 @@ export function useConversation({
           },
           onError: (err) => {
             console.error(`STT stream error (${speaker}):`, err);
+            const setError = speaker === 'A' ? setErrorA : setErrorB;
+            setError(err.message);
+            Alert.alert('Speech Recognition Error', err.message);
           },
           onClose: () => {
             streamRef.current = null;
@@ -260,12 +286,10 @@ export function useConversation({
       const recorder = speaker === 'A' ? recorderA : recorderB;
 
       if (recorder.isListening) {
-        // Stop: flush + close stream, stop recording
+        // Stop recording and gracefully close stream after final transcript
         const streamRef = speaker === 'A' ? streamARef : streamBRef;
-        streamRef.current?.flush();
         await recorder.stopListening();
-        // Give a moment for final transcript to arrive before closing
-        setTimeout(() => closeStream(speaker), 2000);
+        streamRef.current?.flushAndClose();
       } else {
         // Start: open stream first, then start recording
         openStream(speaker);
@@ -298,6 +322,8 @@ export function useConversation({
     setPartialTranscriptB('');
     setIsProcessingA(false);
     setIsProcessingB(false);
+    setErrorA(null);
+    setErrorB(null);
     titleRef.current = undefined;
     titleGeneratedRef.current = false;
     createdAtRef.current = Date.now();
@@ -322,6 +348,8 @@ export function useConversation({
     toggleSpeakerB: useCallback(() => toggleSpeaker('B'), [toggleSpeaker]),
     clearMessages,
     resetConversation,
+    errorA,
+    errorB,
     meterLevelA: recorderA.meterLevel,
     meterLevelB: recorderB.meterLevel,
   };
